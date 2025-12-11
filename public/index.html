@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socket.IO Chat - Modern UI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 0;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 300px;
+            background: #2f3136;
+            border-right: 1px solid #202225;
+            display: flex;
+            flex-direction: column;
+            color: #fff;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #202225;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #282c31;
+        }
+
+        .sidebar-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .sidebar-header .user-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #36393f;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #43b581;
+            border-radius: 50%;
+        }
+
+        .users-section {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .users-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #72767d;
+            font-weight: 600;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        .user-item {
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: #36393f;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-item:hover {
+            background: #40444b;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .user-name {
+            flex: 1;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-status-icon {
+            width: 6px;
+            height: 6px;
+            background: #43b581;
+            border-radius: 50%;
+        }
+
+        /* Main Chat Area */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #36393f;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: #2f3136;
+            border-bottom: 1px solid #202225;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: white;
+        }
+
+        .chat-header h1 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .online-count {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #b9bbbe;
+        }
+
+        .online-count .status-dot {
+            width: 6px;
+            height: 6px;
+            background: #43b581;
+            border-radius: 50%;
+        }
+
+        /* Messages */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: #36393f;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: #202225;
+            border-radius: 4px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.system {
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .message.system .system-message {
+            padding: 8px 16px;
+            background: rgba(114, 118, 125, 0.3);
+            border-radius: 6px;
+            color: #b9bbbe;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .message:not(.system) .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .message:not(.system) .message-content {
+            flex: 1;
+        }
+
+        .message:not(.system) .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .message:not(.system) .username {
+            font-weight: 600;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .message:not(.system) .timestamp {
+            font-size: 11px;
+            color: #72767d;
+        }
+
+        .message:not(.system) .text {
+            color: #dbdee1;
+            font-size: 14px;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .message.own .username {
+            color: #667eea;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 20px;
+            background: #36393f;
+            border-top: 1px solid #202225;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            padding: 12px 16px;
+            background: #40444b;
+            border: 1px solid #202225;
+            border-radius: 8px;
+            color: #dcddde;
+            font-size: 14px;
+            font-family: 'Roboto', sans-serif;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            background: #36393f;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-wrapper input::placeholder {
+            color: #72767d;
+        }
+
+        .send-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Username Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #36393f;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            color: white;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            background: #40444b;
+            border: 1px solid #202225;
+            border-radius: 8px;
+            color: #dcddde;
+            font-family: 'Roboto', sans-serif;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .modal-content input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+
+        .modal-content button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .modal-content button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="modal" id="usernameModal">
+        <div class="modal-content">
+            <h2>Welcome to Chat</h2>
+            <input type="text" id="usernameInput" placeholder="Enter your username" autocomplete="off" />
+            <button id="joinBtn">Join Chat</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Sidebar with users -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <span class="material-icons" style="font-size: 24px;">people</span>
+                <h2>Chat Room</h2>
+                <div class="user-status">
+                    <span class="status-dot"></span>
+                    <span id="userCount">0</span>
+                </div>
+            </div>
+            <div class="users-section">
+                <div class="users-title">Online Users</div>
+                <div id="users"></div>
+            </div>
+        </div>
+
+        <!-- Main chat area -->
+        <div class="chat-container">
+            <div class="chat-header">
+                <h1>💬 General Chat</h1>
+                <div class="chat-header-info">
+                    <div class="online-count">
+                        <span class="status-dot"></span>
+                        <span id="onlineCount">0 online</span>
+                    </div>
+                </div>
+            </div>
+            <div class="messages" id="chat"></div>
+            <div class="input-area">
+                <form id="message-form" style="margin: 0;">
+                    <div class="input-wrapper">
+                        <input 
+                            type="text" 
+                            id="message-input" 
+                            placeholder="Type your message here..." 
+                            autocomplete="off"
+                        />
+                        <button type="submit" class="send-btn">
+                            <span class="material-icons" style="font-size: 18px;">send</span>
+                            Send
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const messageForm = document.getElementById('message-form');
+        const messageInput = document.getElementById('message-input');
+        const usersList = document.getElementById('users');
+        const chat = document.getElementById('chat');
+        const usernameModal = document.getElementById('usernameModal');
+        const usernameInput = document.getElementById('usernameInput');
+        const joinBtn = document.getElementById('joinBtn');
+        const userCount = document.getElementById('userCount');
+        const onlineCount = document.getElementById('onlineCount');
+        
+        let userName = '';
+        let users = [];
+
+        // Show username modal
+        usernameModal.classList.add('active');
+
+        joinBtn.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            if (username.length > 0) {
+                userName = username;
+                usernameModal.classList.remove('active');
+                socket.emit('join', userName);
+            }
+        });
+
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                joinBtn.click();
+            }
+        });
+
+        socket.on('userJoined', (user) => {
+            if (user !== userName) {
+                addSystemMessage(`${user} joined the chat`);
+            }
+        });
+
+        socket.on('userList', (userList) => {
+            users = userList;
+            userCount.textContent = users.length;
+            onlineCount.textContent = `${users.length} online`;
+            
+            usersList.innerHTML = '';
+            users.forEach((user) => {
+                const userDiv = document.createElement('div');
+                userDiv.className = 'user-item';
+                const initial = user.charAt(0).toUpperCase();
+                userDiv.innerHTML = `
+                    <div class="user-avatar">${initial}</div>
+                    <div class="user-name">${user}</div>
+                    <div class="user-status-icon"></div>
+                `;
+                usersList.appendChild(userDiv);
+            });
+        });
+
+        socket.on('userLeft', (user) => {
+            addSystemMessage(`${user} left the chat`);
+        });
+
+        socket.on('chatMessage', (message) => {
+            addMessage(message.userName, message.text);
+        });
+
+        messageForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const message = messageInput.value;
+            if (message.trim() !== '') {
+                socket.emit('chatMessage', {
+                    userName,
+                    text: message
+                });
+                messageInput.value = '';
+                messageInput.focus();
+            }
+        });
+
+        function addMessage(username, text) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${username === userName ? 'own' : ''}`;
+            const initial = username.charAt(0).toUpperCase();
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            messageElement.innerHTML = `
+                <div class="avatar">${initial}</div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="username">${username}</span>
+                        <span class="timestamp">${timeStr}</span>
+                    </div>
+                    <div class="text">${escapeHtml(text)}</div>
+                </div>
+            `;
+            chat.appendChild(messageElement);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function addSystemMessage(text) {
+            const messageElement = document.createElement('div');
+            messageElement.className = 'message system';
+            messageElement.innerHTML = `<div class="system-message">${text}</div>`;
+            chat.appendChild(messageElement);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Focus input on load
+        usernameInput.focus();
+    </script>
+</body>
+</html>
